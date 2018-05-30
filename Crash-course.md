@@ -1,0 +1,189 @@
+# Component scanning
+SpringButJs works by scanning a given directory for components and parsing annotations. Instead of using `require()` to link to other modules, SpringButJs scans a directory for components in order to create injectable beans that can be used in other such components. The following sample scans a directory called `/src` for components:
+
+``` javascript
+const SpringButJs = require('spring-but-js');
+SpringButJs.scanComponents('/src').then(() => console.log('Component scan finished!'));
+```
+
+# Dependency injection
+Given that the directory `/src` contains the following file:
+
+``` javascript
+'@Component'
+function SampleComponent() {}
+```
+
+A bean called `samplecomponent` of type `SampleComponent` would be created that can be injected elsewhere like so:
+
+``` javascript
+// Injection based on variable name
+'@Autowired'
+let sampleComponent;
+
+// Injection based on annotation parameter
+'@Autowired("SampleComponent")'
+let someVariable;
+```
+
+The annotations `@Component`, `@Service`, `@Repository` and `@Configuration` are all synonyms of each other, they are simply syntactic sugar. Any function expression that is annotated with one of these gets registered as a bean: a singleton object that is injectable. Custom values can also be defined as beans:
+
+``` javascript
+'@Configuration'
+function SampleConfiguration() {
+
+    // Definition based on variable name
+    '@Bean'
+    this.sampleBean = function() {
+        return 10;
+    }
+    
+    // Definition based on annotation parameter
+    '@Bean("SampleBean")'
+    this.getSampleBean = function() {
+        return 10;
+    }
+}
+
+'@Service'
+function SampleService() {
+
+    '@Autowired'
+    let sampleBean;
+    
+    '@PostConstruct'
+    this.onConstructed = function() {
+        console.log(sampleBean); // 10
+    }
+}
+```
+
+Bean names are case insensitive, the code above would not actually run because two beans with the same name are being defined! Also, don't define more than one `@Component` in a single file, that won't work either!
+
+Beans are typically defined in a `@Configuration`, and `@PostConstruct` annotates a function to be called when a component is first created.
+
+# REST endpoints
+A `@RestController` is used to define REST endpoints:
+
+``` javascript
+'@RestController'
+'@RequestMapping("/elephants")'
+function ElephantController() {
+    
+    '@RequestMapping("/")'
+    this.getElephants = function(req, res) { // <- ExpressJS request handler
+        res.send('[]');
+    }
+}
+```
+
+Now the following call can be done:
+
+```
+GET http://localhost/elephants => 200: '[]'
+```
+
+`@RequestMapping` over a controller defines the base URL for all handlers inside of it. It is optional, too. 
+
+``` javascript
+'@RestController'
+function ElephantController() {
+    
+    '@RequestMapping("/elephants")' // <- Automatically maps to GET
+    this.getElephants = function(req, res) {
+        res.send('[]');
+    }
+    
+    '@RequestMapping("/elephants", "POST")' // <- Maps to POST
+    this.addElephant = function(req, res) {
+        res.send('Created');
+    }
+}
+```
+
+By default, `@RequestMapping` maps to GET, any other HTTP method can be specified instead.
+
+```
+GET  http://localhost/elephants => 200: '[]'
+POST http://localhost/elephants => 200: 'Created'
+```
+
+# NPM dependencies
+Instead of using `require()`, dependencies can be `@Autowired`:
+```
+npm install lodash --save
+```
+
+``` javascript
+'@Component'
+function SampleComponent() {
+    
+    '@Autowired("lodash")'
+    let _;
+    
+    this.sampleFunction = function() {
+        _.compact([0, 1, false, 2, '', 3]);
+    }
+}
+```
+
+# Manually inject beans
+``` javascript
+const SpringButJs = require('spring-but-js');
+SpringButJs.scanComponents('/src').then(() => {
+    // After the scan finishes you can be sure that all beans actually exist
+    SpringButJs.inject('SampleComponent').sampleFunction();
+});
+```
+
+# Configuring the web server
+``` javascript
+const SpringButJs = require('spring-but-js');
+
+// Change the port from a random one to 80
+SpringButJs.setPort(80); 
+
+// Open the browser after launching all endpoints
+SpringButJs.scanComponents('/src').then(SpringButJs.openBrowser); 
+```
+
+# Making testable components
+Consider the following .JS file `src/my-component.js`:
+
+``` javascript
+'@Component'
+function MyComponent() {
+
+    '@Autowired'
+    let myDependency;
+    
+    this.setMyDependency = function(value) {
+        myDependency = value;
+    }
+
+    this.myFunction = function() {
+        return myDependency.doThing();
+    }
+}
+
+// Add this line to make this a valid NodeJS module
+module.exports = MyComponent; 
+```
+
+And its test `src/my-component.spec.js` ...
+
+``` javascript
+const MyComponent = require('./my-component.js');
+
+describe('myFunction()', () => {
+    it('should call myDependency.doThing()', () => {
+        let myComponent = new MyComponent();
+        let myDependencyMock = {
+            doThing: () => 10
+        }
+
+        myComponent.setMyDependency(myDependencyMock);
+        expect(myComponent.myFunction()).toEqual(10);
+    });
+});
+```
