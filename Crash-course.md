@@ -3,7 +3,9 @@ SpringButJs works by scanning a given directory for components and parsing annot
 
 ``` javascript
 const SpringButJs = require('spring-but-js');
-SpringButJs.scanComponents('/src').then(() => console.log('Component scan finished!'));
+SpringButJs.scanComponents('/src').then(() => {
+    console.log('Component scan finished!');
+});
 ```
 
 # Dependency injection
@@ -14,7 +16,7 @@ Given that the directory `/src` contains the following file:
 function SampleComponent() {}
 ```
 
-A bean called `samplecomponent` of type `SampleComponent` would be created that can be injected elsewhere like so:
+A bean called `samplecomponent` of type `SampleComponent` would be created that can be injected using `@Autowired` like so:
 
 ``` javascript
 // Injection based on variable name
@@ -24,6 +26,17 @@ let sampleComponent;
 // Injection based on annotation parameter
 '@Autowired("SampleComponent")'
 let someVariable;
+```
+
+Setter functions can also be autowired, this sets them up to be called with the appropriate dependencies based on argument names:
+
+``` javascript
+'@Autowired'
+this.setSampleComponent = function(_sampleComponent) {
+    // Bean names can be prefixed with _ to 
+    // avoid ambiguous variable names
+    console.log(_sampleComponent); 
+}
 ```
 
 The annotations `@Component`, `@Service`, `@Repository` and `@Configuration` are all synonyms of each other, they are simply syntactic sugar. Any function expression that is annotated with one of these gets registered as a bean: a singleton object that is injectable. Custom values can also be defined as beans:
@@ -154,11 +167,11 @@ Consider the following .JS file `src/my-component.js`:
 '@Component'
 function MyComponent() {
 
-    '@Autowired'
     let myDependency;
     
-    this.setMyDependency = function(value) {
-        myDependency = value;
+    '@Autowired'
+    this.setMyDependency = function(_myDependency) {
+        myDependency = _myDependency;
     }
 
     this.myFunction = function() {
