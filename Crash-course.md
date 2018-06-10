@@ -121,6 +121,19 @@ GET  http://localhost/elephants => 200: '[]'
 POST http://localhost/elephants => 200: 'Created'
 ```
 
+Serve static content by using the built-in Express beans.
+
+``` javascript
+'@Configuration'
+function StaticConfiguration() {
+
+    '@Autowired'
+    this.configureStaticContent = function(app, express) {
+        app.use(express.static('public_html'));
+    }
+}
+```
+
 # NPM dependencies
 Instead of using `require()`, dependencies can be `@Autowired`:
 ```
