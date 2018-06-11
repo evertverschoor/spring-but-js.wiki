@@ -75,6 +75,25 @@ Bean names are case insensitive, the code above would not actually run because t
 
 Beans are typically defined in a `@Configuration`, and `@PostConstruct` annotates a function to be called when a component is first created.
 
+# NPM dependencies
+Instead of using `require()`, dependencies can be `@Autowired`:
+```
+npm install lodash --save
+```
+
+``` javascript
+'@Component'
+function SampleComponent() {
+    
+    '@Autowired("lodash")'
+    let _;
+    
+    this.sampleFunction = function() {
+        _.compact([0, 1, false, 2, '', 3]);
+    }
+}
+```
+
 # REST endpoints
 A `@RestController` is used to define REST endpoints:
 
@@ -134,25 +153,6 @@ function StaticConfiguration() {
 }
 ```
 
-# NPM dependencies
-Instead of using `require()`, dependencies can be `@Autowired`:
-```
-npm install lodash --save
-```
-
-``` javascript
-'@Component'
-function SampleComponent() {
-    
-    '@Autowired("lodash")'
-    let _;
-    
-    this.sampleFunction = function() {
-        _.compact([0, 1, false, 2, '', 3]);
-    }
-}
-```
-
 # Manually inject beans
 ``` javascript
 const SpringButJs = require('spring-but-js');
@@ -161,6 +161,67 @@ SpringButJs.scanComponents('/src').then(() => {
     SpringButJs.inject('SampleComponent').sampleFunction();
 });
 ```
+
+# Profiles
+Profiles make beans only register when that profile is active.
+``` javascript
+'@Profile("test")'
+'@Configuration'
+function TestConfiguration() {
+    
+    '@Bean("SampleBean")'
+    this.getSampleBean = function() {
+        return 'Test';
+    }
+}
+
+'@Profile("prod")'
+'@Configuration'
+function TestConfiguration() {
+    
+    '@Bean("SampleBean")'
+    this.getSampleBean = function() {
+        return 'Prod';
+    }
+}
+```
+
+If we run:
+```
+node index.js --profile=test
+```
+
+with
+
+``` javascript
+const SpringButJs = require('spring-but-js');
+SpringButJs.scanComponents('/src').then(() => {
+    console.log(SpringButJs.inject('SampleBean'));
+});
+```
+
+the output will be:
+```
+Test
+```
+
+Alternatively, without command line arguments:
+``` javascript
+const SpringButJs = require('spring-but-js');
+
+SpringButJs.setProfile('prod');
+SpringButJs.scanComponents('/src').then(() => {
+    console.log(SpringButJs.inject('SampleBean'));
+});
+```
+
+gives:
+
+```
+Prod
+```
+
+Keep in mind the profile can only be set once before the component scan happens, and cannot be changed during runtime.
 
 # Configuring the web server
 ``` javascript
