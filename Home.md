@@ -1,3 +1,3 @@
 Welcome to the SpringButJs wiki!
 
-// TODO: write something nice
+Read the [crash course](https://github.com/evertverschoor/spring-but-js/wiki/Crash-course) to get started.
