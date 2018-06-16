@@ -3,7 +3,7 @@ SpringButJs works by scanning a given directory for components and parsing annot
 
 ``` javascript
 const SpringButJs = require('spring-but-js');
-SpringButJs.scanComponents('/src').then(() => {
+SpringButJs.scanComponents('/src', process.argv).then(() => {
     console.log('Component scan finished!');
 });
 ```
@@ -21,14 +21,14 @@ A bean called `samplecomponent` of type `SampleComponent` would be created that 
 ``` javascript
 // Injection based on variable name
 '@Autowired'
-let sampleComponent;
+this.sampleComponent = null;
 
 // Injection based on annotation parameter
 '@Autowired("SampleComponent")'
-let someVariable;
+this.someVariable = null;
 ```
 
-Setter functions can also be autowired, this sets them up to be called with the appropriate dependencies based on argument names:
+Only publicly accessible members can be autowired directly. Setter functions can also be autowired, this sets them up to be called with the appropriate dependencies based on argument names or explicit names:
 
 ``` javascript
 '@Autowired'
@@ -36,6 +36,12 @@ this.setSampleComponent = function(_sampleComponent) {
     // Bean names can be prefixed with _ to 
     // avoid ambiguous variable names
     console.log(_sampleComponent); 
+}
+
+'@Autowired("SampleComponent")'
+this.setSampleComponent = function(whatever) {
+    // Up to 10 arguments can be autowired per function like this
+    console.log(whatever);
 }
 ```
 
@@ -62,10 +68,7 @@ function SampleConfiguration() {
 function SampleService() {
 
     '@Autowired'
-    let sampleBean;
-    
-    '@PostConstruct'
-    this.onConstructed = function() {
+    this.setSampleBean = function(sampleBean) {
         console.log(sampleBean); // 10
     }
 }
@@ -86,9 +89,7 @@ npm install lodash --save
 function SampleComponent() {
     
     '@Autowired("lodash")'
-    let _;
-    
-    this.sampleFunction = function() {
+    this.sampleFunction = function(_) {
         _.compact([0, 1, false, 2, '', 3]);
     }
 }
@@ -156,7 +157,7 @@ function StaticConfiguration() {
 # Manually inject beans
 ``` javascript
 const SpringButJs = require('spring-but-js');
-SpringButJs.scanComponents('/src').then(() => {
+SpringButJs.scanComponents('/src', process.argv).then(() => {
     // After the scan finishes you can be sure that all beans actually exist
     SpringButJs.inject('SampleComponent').sampleFunction();
 });
@@ -195,7 +196,8 @@ with
 
 ``` javascript
 const SpringButJs = require('spring-but-js');
-SpringButJs.scanComponents('/src').then(() => {
+SpringButJs.scanComponents('/src', process.argv).then(() => { 
+    // ^ notice we pass the command line arguments to scanComponents()
     console.log(SpringButJs.inject('SampleBean'));
 });
 ```
@@ -221,7 +223,21 @@ gives:
 Prod
 ```
 
-Keep in mind the profile can only be set once before the component scan happens, and cannot be changed during runtime.
+And lastly:
+
+``` javascript
+'@Profile("!prod")'
+'@Configuration'
+function TestConfiguration() {
+    
+    '@Bean("SampleBean")'
+    this.getSampleBean = function() {
+        return 'Prod';
+    }
+}
+```
+
+The notation `!prod` only runs the component if the profile is not `prod`. Keep in mind the profile can only be set once before the component scan happens, and cannot be changed during runtime.
 
 # Configuring the web server
 ``` javascript
